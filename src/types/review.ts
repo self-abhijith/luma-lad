@@ -89,3 +89,85 @@ export interface UploadProcessResponse {
     [key: string]: unknown;
   };
 }
+
+// ============================================
+// Page-Wise Mapping Types (PWR API)
+// ============================================
+
+export interface PageWiseMappingRequest {
+  ocr_json_data: Record<string, unknown>;
+  glp_result_data: Record<string, unknown>;
+  carrier_name: string;
+  page_numbers?: number[];
+  include_descriptions?: boolean;
+  confidence_threshold?: number;
+}
+
+export interface OcrFieldBrief {
+  field_name: string;
+  value: string | null;
+  section: string;
+  subsection?: string;
+  confidence: number;
+}
+
+export interface PageWiseReviewItem {
+  id: string;
+  // OCR side
+  ocr_field_name: string;
+  ocr_value: string | null;
+  ocr_confidence: number;
+  ocr_section: string;
+  ocr_subsection: string | null;
+  // LIA side
+  lia_field_path: string;
+  lia_mapped_value: string | null;
+  lia_description: string | null;
+  lia_field_type: string;
+  lia_required: boolean;
+  // Mapping metadata
+  mapping_confidence: number;
+  mapping_reasoning: string;
+  // Review
+  priority: ReviewPriority;
+  review_required: boolean;
+  review_reasons: string[];
+  // Client-side state
+  approved?: boolean;
+  edited_value?: string;
+}
+
+export interface PageReviewData {
+  page_number: number;
+  ocr_fields_count: number;
+  lia_fields_count: number;
+  mapped_count: number;
+  review_items: PageWiseReviewItem[];
+  unmapped_ocr_fields: OcrFieldBrief[];
+  unmapped_lia_fields: string[];
+}
+
+export interface PageWiseSummary {
+  total_pages: number;
+  pages_processed: number;
+  total_ocr_fields: number;
+  total_lia_fields: number;
+  total_mappings: number;
+  high_confidence_mappings: number;
+  medium_confidence_mappings: number;
+  low_confidence_mappings: number;
+  requires_review_count: number;
+  unmapped_ocr_count: number;
+  unmapped_lia_count: number;
+}
+
+export interface PageWiseMappingResponse {
+  status: string;
+  application_id: string;
+  carrier_name: string;
+  pages: Record<string, PageReviewData>;
+  summary: PageWiseSummary;
+  processing_time_seconds: number;
+  model_used: string;
+  errors: string[];
+}
