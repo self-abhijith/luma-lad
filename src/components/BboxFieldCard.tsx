@@ -38,6 +38,7 @@ export function BboxFieldCard({ field, isSelected, onSelect, index }: BboxFieldC
 
   return (
     <div
+      data-field-id={field.id}
       className={`p-3 border rounded-lg cursor-pointer transition-all ${
         isSelected
           ? 'border-blue-500 bg-blue-50 shadow-md'

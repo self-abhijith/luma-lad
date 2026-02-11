@@ -111,10 +111,12 @@ export default function BboxReviewPage() {
   }, [isHydrated, jsonData, folderPath, currentPage, selectedFieldId, filterBboxOnly, filterNeedsReview, searchQuery]);
 
   // Parse JSON and extract all fields with page numbers
+  // Assign globally unique IDs since the JSON field.id values can repeat across subsections
   const allFields = useMemo<BboxField[]>(() => {
     if (!jsonData?.pages) return [];
 
     const fields: BboxField[] = [];
+    let uniqueId = 0;
 
     Object.entries(jsonData.pages).forEach(([pageNum, pageData]) => {
       pageData.sections?.forEach((section) => {
@@ -122,6 +124,7 @@ export default function BboxReviewPage() {
           subsection.fields?.forEach((field) => {
             fields.push({
               ...field,
+              id: uniqueId++,
               section_name: section.name,
               subsection_name: subsection.name,
               page_number: parseInt(pageNum, 10),
@@ -158,16 +161,19 @@ export default function BboxReviewPage() {
     });
   }, [allFields, currentPage, filterBboxOnly, filterNeedsReview, searchQuery]);
 
-  // Get bboxes for current page (for overlay)
+  // Get bbox for selected field only (single highlight, no clutter)
   const currentPageBboxes = useMemo(() => {
-    return allFields
-      .filter((field) => field.page_number === currentPage && field.bbox)
-      .map((field) => ({
-        bbox: field.bbox!,
-        isSelected: field.id === selectedFieldId,
-        id: field.id,
-        fieldName: field.field_name,
-      }));
+    if (selectedFieldId == null) return [];
+    const selectedOnPage = allFields.find(
+      (field) => field.id === selectedFieldId && field.page_number === currentPage && field.bbox
+    );
+    if (!selectedOnPage) return [];
+    return [{
+      bbox: selectedOnPage.bbox!,
+      isSelected: true,
+      id: selectedOnPage.id,
+      fieldName: selectedOnPage.field_name,
+    }];
   }, [allFields, currentPage, selectedFieldId]);
 
   // Get selected field
@@ -309,6 +315,15 @@ export default function BboxReviewPage() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [moveToNextField, moveToPrevField]);
+
+  // Auto-scroll selected field card into view
+  useEffect(() => {
+    if (selectedFieldId == null) return;
+    const el = document.querySelector(`[data-field-id="${selectedFieldId}"]`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedFieldId]);
 
   // Image URL for current page
   const imageUrl = folderPath ? getLocalImageUrl(folderPath, currentPage) : '';
